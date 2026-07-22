@@ -30,20 +30,42 @@ jobs:
           path: dist/
           retention-days: 1
 
+  # push-job:
+  #   needs: build-job
+  #   runs-on: [ docker ]
+  #   container: node:18
+  #   steps:
+  #     - uses: actions/download-artifact@v4
+  #       with:
+  #         name: build-{{ github.sha }}
+  #         path: dist/
+  #     - run: |
+  #         test -f dist/output.txt
+  #         echo "Artifact exists ✅"
+  #     - run: |
+  #         echo "Simulating push stage..."
+  #         echo "Artifact should exist from build stage"
+  #         ls -la dist
+  #         echo "If you had a registry token, you'd push here."
+            
   push-job:
-    needs: build-job
-    runs-on: [ docker ]
-    container: node:18
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: build-${{ github.sha }}
-          path: dist/
-      - run: |
-          test -f dist/output.txt
-          echo "Artifact exists ✅"
-      - run: |
-          echo "Simulating push stage..."
-          echo "Artifact should exist from build stage"
-          ls -la dist
-          echo "If you had a registry token, you'd push here."
+      needs: build-job
+      runs-on: [ docker ]
+      steps:
+        - uses: actions/download-artifact@v4
+          with:
+            name: build-${{ github.sha }}
+            path: dist/
+
+        - run: |
+            test -f dist/output.txt
+            echo "Artifact exists ✅"
+
+        - name: Log in to GitHub Container Registry
+          run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+        - name: Build image
+          run: docker build -t ghcr.io/${{ github.repository_owner }}/myapp:${{ github.sha }} .
+
+        - name: Push image
+          run: docker push ghcr.io/${{ github.repository_owner }}/myapp:${{ github.sha }}
