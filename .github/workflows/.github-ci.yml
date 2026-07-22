@@ -40,6 +40,9 @@ jobs:
           name: build-${{ github.sha }}
           path: dist/
       - run: |
+          test -f dist/output.txt
+          echo "Artifact exists ✅"
+      - run: |
           echo "Simulating push stage..."
           echo "Artifact should exist from build stage"
           ls -la dist
